@@ -67,8 +67,7 @@ $canWrite = $isMember || $isCreator || $isSiteAdmin;
 $canManage = $isGroupAdmin || $isCreator || $isSiteAdmin;
 
 if (!$canRead) {
-    http_response_code(403);
-    exit('Vous ne pouvez pas accéder à ce groupe.');
+    request_guard_render_forbidden();
 }
 
 redirect_legacy_slug_url(group_url((string)$group['slug']));

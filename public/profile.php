@@ -134,18 +134,23 @@ if (is_post()) {
         $errors[] = 'Cette adresse email est déjà utilisée par un autre compte.';
     }
 
-    $passwordMustChange = $newPassword !== '' || $newPasswordConfirm !== '' || $currentPassword !== '';
+    $passwordMustChange = $newPassword !== '' || $newPasswordConfirm !== '';
+    $emailMustChange = $email !== mb_strtolower(trim((string)$user['email']), 'UTF-8');
 
-    if ($passwordMustChange) {
+    if ($passwordMustChange || $emailMustChange) {
         $userWithPassword = db_fetch_one(
             "SELECT password_hash FROM users WHERE id = :id LIMIT 1",
             ['id' => $user['id']]
         );
 
         if (!$userWithPassword || !password_verify($currentPassword, $userWithPassword['password_hash'])) {
-            $errors[] = 'Le mot de passe actuel est incorrect.';
+            $errors[] = $currentPassword === ''
+                ? 'Saisissez votre mot de passe actuel pour modifier votre adresse email ou votre mot de passe.'
+                : 'Le mot de passe actuel est incorrect.';
         }
+    }
 
+    if ($passwordMustChange) {
         foreach (password_policy_errors($newPassword) as $passwordError) {
             $errors[] = $passwordError;
         }
@@ -176,6 +181,10 @@ if (is_post()) {
                         'id' => $user['id'],
                     ]
                 );
+
+                // Les autres sessions sont fermées, celle-ci reste ouverte.
+                session_regenerate_id(true);
+                auth_bind_session_to_password((int)$user['id']);
             } else {
                 db_query(
                     "UPDATE users
@@ -310,9 +319,9 @@ $icalFeedUrl = ical_enabled() ? ical_feed_url() : '';
 
                     <hr>
 
-                    <h3>Changer le mot de passe</h3>
+                    <h3>Changer l’adresse email ou le mot de passe</h3>
                     <p class="muted">
-                        Laissez ces champs vides si vous ne voulez pas modifier le mot de passe. Nouveau mot de passe : 16 caractères minimum, avec lettres, chiffres et caractères spéciaux.
+                        Le mot de passe actuel est demandé pour modifier l’adresse email ou le mot de passe. Laissez les deux champs du nouveau mot de passe vides si vous ne voulez pas le changer. Nouveau mot de passe : 16 caractères minimum, avec lettres, chiffres et caractères spéciaux.
                     </p>
 
                     <label for="current_password">Mot de passe actuel</label>

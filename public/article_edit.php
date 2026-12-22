@@ -80,8 +80,7 @@ if ($articleId > 0) {
     $canEdit = (int)$article['author_id'] === (int)$user['id'] || ($user['role'] ?? '') === 'admin';
 
     if (!$canEdit) {
-        http_response_code(403);
-        exit('Vous ne pouvez pas modifier cet article.');
+        request_guard_render_forbidden();
     }
 
     redirect_legacy_slug_url(article_edit_url((string)$article['slug']));

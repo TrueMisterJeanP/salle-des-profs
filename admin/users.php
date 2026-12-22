@@ -415,6 +415,10 @@ if (is_post()) {
                         ])
                     );
 
+                    if ($newPassword !== '' && $userId === (int)$currentUser['id']) {
+                        auth_bind_session_to_password($userId);
+                    }
+
                     set_flash('success', 'Utilisateur mis à jour.');
                 }
             } elseif ($action === 'delete_avatar') {
@@ -647,7 +651,7 @@ $totalUsers = (int)(db_fetch_one(
 $totalPages = total_pages($totalUsers, $perPage);
 
 $users = db_fetch_all(
-    "SELECT id, username, email, display_name, discipline, admin_visible_password, avatar, role, is_active, email_verified_at, last_seen_at, created_at, used_storage_bytes, quota_storage_bytes
+    "SELECT id, username, email, display_name, discipline, avatar, role, is_active, email_verified_at, last_seen_at, created_at, used_storage_bytes, quota_storage_bytes
      FROM users
      $where
      ORDER BY created_at DESC
@@ -671,7 +675,7 @@ if ($editUserId > 0) {
         $editUserAccessDenied = true;
     } else {
         $editUser = db_fetch_one(
-            "SELECT id, username, email, display_name, discipline, admin_visible_password, bio, avatar, role, is_active, email_verified_at, created_at, used_storage_bytes, quota_storage_bytes
+            "SELECT id, username, email, display_name, discipline, bio, avatar, role, is_active, email_verified_at, created_at, used_storage_bytes, quota_storage_bytes
              FROM users
              WHERE id = :id
              LIMIT 1",

@@ -71,8 +71,7 @@ if (is_post()) {
     require_csrf();
 
     if (!$canManageSyndicates) {
-        http_response_code(403);
-        exit('Accès réservé aux administrateurs et aux comptes syndicats.');
+        request_guard_render_forbidden();
     }
 
     $action = post_value('action', 'save');

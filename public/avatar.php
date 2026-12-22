@@ -5,6 +5,18 @@ require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/settings.php';
+require_once __DIR__ . '/../includes/auth.php';
+
+// Les photos de profil sont réservées aux membres actifs. Les autres reçoivent
+// la page 429, sans que leur adresse IP soit réellement bloquée : un membre dont
+// la session vient d'expirer ne doit pas être banni par les photos d'une page.
+$viewer = current_user();
+
+if (!$viewer || (int)$viewer['is_active'] !== 1) {
+    request_guard_render_forbidden();
+}
+
+session_write_close();
 
 $userId = (int)get_value('user_id', '0');
 
@@ -36,8 +48,7 @@ if ($uploadsRoot === false || $filePath === false || !is_file($filePath)) {
 }
 
 if (strncmp($filePath, $uploadsRoot . DIRECTORY_SEPARATOR, strlen($uploadsRoot . DIRECTORY_SEPARATOR)) !== 0) {
-    http_response_code(403);
-    exit('Chemin de fichier refusé.');
+    request_guard_render_forbidden();
 }
 
 $finfo = new finfo(FILEINFO_MIME_TYPE);
@@ -59,7 +70,9 @@ header('Content-Type: ' . $mimeType);
 header('Content-Length: ' . (string)$fileSize);
 header('Content-Disposition: inline; filename="avatar"');
 header('X-Content-Type-Options: nosniff');
-header('Cache-Control: public, max-age=3600');
+header_remove('Pragma');
+header_remove('Expires');
+header('Cache-Control: private, max-age=3600');
 
 readfile($filePath);
 exit;

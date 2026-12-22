@@ -7,6 +7,8 @@ require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/mailer.php';
 
+const AUTH_SESSION_FINGERPRINT = 'auth_password_fingerprint';
+
 function auth_ensure_email_activation_columns(): void
 {
     if (!db_column_exists('users', 'email_verified_at')) {
@@ -358,7 +360,73 @@ function current_user_id(): ?int
         return null;
     }
 
-    return (int) $_SESSION['user_id'];
+    $userId = (int) $_SESSION['user_id'];
+
+    if (!auth_session_matches_password($userId)) {
+        unset($_SESSION['user_id'], $_SESSION[AUTH_SESSION_FINGERPRINT], $_SESSION['last_seen_update_at']);
+        unset($GLOBALS['auth_current_user_cache']);
+
+        return null;
+    }
+
+    return $userId;
+}
+
+/**
+ * Empreinte liant une session au mot de passe en vigueur à la connexion.
+ */
+function auth_password_session_fingerprint(string $passwordHash): string
+{
+    return hash('sha256', 'session|' . $passwordHash);
+}
+
+/**
+ * Une session ouverte avant un changement de mot de passe n'est plus valable.
+ * Le contrôle n'est fait qu'une fois par requête.
+ */
+function auth_session_matches_password(int $userId): bool
+{
+    $fingerprint = $_SESSION[AUTH_SESSION_FINGERPRINT] ?? '';
+
+    if (!is_string($fingerprint) || $fingerprint === '') {
+        return false;
+    }
+
+    $cacheKey = $userId . '|' . $fingerprint;
+
+    if (($GLOBALS['auth_session_checked'] ?? null) === $cacheKey) {
+        return true;
+    }
+
+    $row = db_fetch_one(
+        "SELECT password_hash FROM users WHERE id = :id LIMIT 1",
+        ['id' => $userId]
+    );
+
+    if ($row === null
+        || !hash_equals(auth_password_session_fingerprint((string)$row['password_hash']), $fingerprint)
+    ) {
+        return false;
+    }
+
+    $GLOBALS['auth_session_checked'] = $cacheKey;
+
+    return true;
+}
+
+/**
+ * Rattache la session courante au mot de passe actuel de l'utilisateur. À
+ * appeler à la connexion et quand l'utilisateur change son propre mot de passe.
+ */
+function auth_bind_session_to_password(int $userId): void
+{
+    $row = db_fetch_one(
+        "SELECT password_hash FROM users WHERE id = :id LIMIT 1",
+        ['id' => $userId]
+    );
+
+    $_SESSION[AUTH_SESSION_FINGERPRINT] = auth_password_session_fingerprint((string)($row['password_hash'] ?? ''));
+    unset($GLOBALS['auth_session_checked']);
 }
 
 /**
@@ -519,8 +587,7 @@ function require_admin(): void
     require_login();
 
     if (!is_admin()) {
-        http_response_code(403);
-        exit('Accès réservé aux administrateurs.');
+        request_guard_render_forbidden();
     }
 }
 
@@ -534,6 +601,7 @@ function login_user(array $user): void
     session_regenerate_id(true);
 
     $_SESSION['user_id'] = (int) $user['id'];
+    auth_bind_session_to_password((int) $user['id']);
     unset($GLOBALS['auth_current_user_cache']);
 
     csrf_regenerate();

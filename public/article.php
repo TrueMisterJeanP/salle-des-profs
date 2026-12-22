@@ -69,8 +69,7 @@ if ($article['status'] === 'published') {
 }
 
 if (!$canRead) {
-    http_response_code(403);
-    exit('Vous ne pouvez pas consulter cet article.');
+    request_guard_render_forbidden();
 }
 
 $errors = [];

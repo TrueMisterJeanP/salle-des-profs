@@ -374,6 +374,15 @@ function request_guard_render_blocked_response(int $retryAfter): never
     exit;
 }
 
+/**
+ * Affiche la page 429 à la place d'un message d'interdiction, sans bloquer
+ * l'adresse IP : un membre peut suivre par erreur un lien qui lui est fermé.
+ */
+function request_guard_render_forbidden(): never
+{
+    request_guard_render_blocked_response(REQUEST_GUARD_BLOCK_SECONDS);
+}
+
 function request_guard_anonymous_block_remaining(
     ?bool $isAuthenticated = null,
     ?int $timestamp = null

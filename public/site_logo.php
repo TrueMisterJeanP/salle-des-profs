@@ -20,8 +20,7 @@ if ($uploadsRoot === false || $filePath === false || !is_file($filePath)) {
 }
 
 if (strncmp($filePath, $uploadsRoot . DIRECTORY_SEPARATOR, strlen($uploadsRoot . DIRECTORY_SEPARATOR)) !== 0) {
-    http_response_code(403);
-    exit('Accès refusé.');
+    request_guard_render_forbidden();
 }
 
 $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file($filePath) ?: 'application/octet-stream';

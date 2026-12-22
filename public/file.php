@@ -7,6 +7,13 @@ require_once __DIR__ . '/../includes/attachments.php';
 require_once __DIR__ . '/../includes/posts.php';
 
 $user = current_user();
+
+// Un compte désactivé n'a pas plus de droits qu'un visiteur, même si sa
+// session est encore ouverte.
+if ($user && (int)$user['is_active'] !== 1) {
+    $user = null;
+}
+
 $attachmentId = (int)get_value('id', '0');
 
 if ($attachmentId <= 0) {
@@ -229,8 +236,7 @@ if (!$canAccess) {
         require_login();
     }
 
-    http_response_code(403);
-    exit('Accès refusé.');
+    request_guard_render_forbidden();
 }
 
 $uploadsRoot = upload_storage_realpath();
@@ -242,8 +248,7 @@ if ($uploadsRoot === false || $filePath === false || !is_file($filePath)) {
 }
 
 if (strncmp($filePath, $uploadsRoot . DIRECTORY_SEPARATOR, strlen($uploadsRoot . DIRECTORY_SEPARATOR)) !== 0) {
-    http_response_code(403);
-    exit('Chemin de fichier refusé.');
+    request_guard_render_forbidden();
 }
 
 $mimeType = (string)($attachment['mime_type'] ?: 'application/octet-stream');

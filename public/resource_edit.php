@@ -51,8 +51,8 @@ if (is_post()) {
     if (!isset(PROTECTION_RESOURCE_TYPES[$data['resource_type']])) {
         $errors[] = 'Type de ressource invalide.';
     }
-    if ($data['url'] !== '' && filter_var($data['url'], FILTER_VALIDATE_URL) === false) {
-        $errors[] = 'URL invalide.';
+    if ($data['url'] !== '' && !http_url_has_allowed_scheme($data['url'])) {
+        $errors[] = 'URL invalide : elle doit commencer par http:// ou https://.';
     }
 
     $uploadedAttachment = null;

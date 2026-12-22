@@ -14,6 +14,7 @@ Cette revue a corrigé les failles simples directement dans le code. Les points 
 
 - Les sessions utilisent des cookies `HttpOnly`, `SameSite=Lax` et `Secure` sous HTTPS.
 - Déclarer les proxys inverses de confiance dans `TRUSTED_PROXY_IPS` afin de fiabiliser la limitation des tentatives de connexion.
+- Chaque session est liée au mot de passe en vigueur à la connexion : le changer, par le profil, l’administration ou la récupération, ferme les autres sessions du compte.
 - Envisager une durée d’inactivité maximale côté serveur pour les sessions.
 
 ## Jetons Mastodon

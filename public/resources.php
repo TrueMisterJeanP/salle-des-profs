@@ -196,7 +196,9 @@ $flashes = get_flashes();
                         <div class="event-field">
                             <dt>Lien officiel</dt>
                             <dd>
-                                <?php if ($resource['url']): ?>
+                                <?php if ($resource['url'] && !http_url_has_allowed_scheme((string)$resource['url'])): ?>
+                                    <?= e($resource['url']) ?>
+                                <?php elseif ($resource['url']): ?>
                                     <a href="<?= e($resource['url']) ?>" rel="noopener noreferrer"><?= e($resource['url']) ?></a>
                                 <?php else: ?>
                                     <span class="muted">Non renseigné.</span>

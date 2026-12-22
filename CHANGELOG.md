@@ -1,5 +1,17 @@
 # Historique des versions
 
+## Non publié
+
+Corrections de sécurité.
+
+- Ressources : seuls les liens `http://` et `https://` sont acceptés et rendus cliquables.
+- Fichiers : un compte désactivé perd immédiatement l'accès aux fichiers non publics.
+- Sessions : un changement de mot de passe ferme les autres sessions du compte. Tous les utilisateurs devront se reconnecter une fois après la mise à jour.
+- Photos de profil : visibles uniquement par les membres connectés ; les articles publics affichent l'initiale de l'auteur.
+- Pages interdites : la page `429` remplace les messages d'interdiction, sans bloquer l'adresse IP.
+- Profil : le mot de passe actuel est demandé pour modifier l'adresse email.
+- Migration `025` : effacement des anciens mots de passe conservés en clair.
+
 ## 1.1.0
 
 Adresses lisibles, récupération de mot de passe et améliorations de la messagerie.

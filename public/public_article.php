@@ -118,7 +118,7 @@ $siteIcon = site_icon();
                 <div class="article-title-row">
                     <h1><?= e($article['title']) ?></h1>
                     <span class="post-avatar article-avatar">
-                    <?php if (!empty($article['avatar'])): ?>
+                    <?php if (is_logged_in() && !empty($article['avatar'])): ?>
                         <img src="<?= e(avatar_url((int)$article['author_id'], (string)$article['avatar'])) ?>" alt="">
                     <?php else: ?>
                             <?= e(mb_strtoupper(mb_substr($article['display_name'] ?: $article['username'], 0, 1, 'UTF-8'), 'UTF-8')) ?>
