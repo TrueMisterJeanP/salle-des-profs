@@ -332,86 +332,43 @@ function render_markdown_inline(string $text): string
     $text = preg_replace('#`([^`]+)`#u', '<code>$1</code>', $text) ?? $text;
     $text = preg_replace('#\*\*([^*]+)\*\*#u', '<strong>$1</strong>', $text) ?? $text;
     $text = preg_replace('#\*([^*]+)\*#u', '<em>$1</em>', $text) ?? $text;
-    $text = render_markdown_images($text);
 
-    return render_markdown_links($text);
-}
-
-function render_markdown_images(string $text): string
-{
-    return preg_replace_callback(
-        '#!\[([^\]]*)\]\(([^)]+)\)#u',
-        static function (array $matches): string {
-            $alt = $matches[1];
-            $url = html_entity_decode($matches[2], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-
-            if (!is_markdown_safe_url($url)) {
-                return $matches[0];
-            }
-
-            return '<img class="markdown-image" src="' . e(markdown_resolve_url($url)) . '" alt="' . e($alt) . '" loading="lazy">';
-        },
-        $text
-    ) ?? $text;
+    return render_markdown_images_and_links($text);
 }
 
 /**
- * Convertit les liens Markdown [texte](https://exemple.fr)
- * sans regex complexe.
+ * Convertit les images ![texte](url) et les liens [texte](url).
+ *
+ * Les deux syntaxes sont traitées en un seul passage : le HTML déjà produit ne
+ * doit jamais être réanalysé, sinon un lien imbriqué dans le texte d'une image
+ * pourrait sortir de l'attribut alt et injecter des attributs HTML.
+ *
+ * $text est déjà échappé ; les valeurs d'attributs sont décodées puis réencodées.
  */
-function render_markdown_links(string $text): string
+function render_markdown_images_and_links(string $text): string
 {
-    $result = '';
-    $offset = 0;
+    return preg_replace_callback(
+        '#(!?)\[([^\]]*)\]\(([^)]+)\)#u',
+        static function (array $matches): string {
+            [$source, $bang, $label, $escapedUrl] = $matches;
+            $url = html_entity_decode($escapedUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-    while (true) {
-        $startLabel = strpos($text, '[', $offset);
+            if (!is_markdown_safe_url($url)) {
+                return $source;
+            }
 
-        if ($startLabel === false) {
-            $result .= substr($text, $offset);
-            break;
-        }
+            $href = e(markdown_resolve_url($url));
 
-        $endLabel = strpos($text, ']', $startLabel);
+            if ($bang === '!' || is_markdown_file_image_link($label, $url)) {
+                $alt = html_entity_decode(strip_tags($label), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-        if ($endLabel === false) {
-            $result .= substr($text, $offset);
-            break;
-        }
+                return '<img class="markdown-image" src="' . $href . '" alt="' . e($alt) . '" loading="lazy">';
+            }
 
-        $startUrl = strpos($text, '(', $endLabel);
-
-        if ($startUrl !== $endLabel + 1) {
-            $result .= substr($text, $offset, $endLabel - $offset + 1);
-            $offset = $endLabel + 1;
-            continue;
-        }
-
-        $endUrl = strpos($text, ')', $startUrl);
-
-        if ($endUrl === false) {
-            $result .= substr($text, $offset);
-            break;
-        }
-
-        $label = substr($text, $startLabel + 1, $endLabel - $startLabel - 1);
-        $url = substr($text, $startUrl + 1, $endUrl - $startUrl - 1);
-
-        $result .= substr($text, $offset, $startLabel - $offset);
-
-        if (is_markdown_file_image_link($label, $url)) {
-            $alt = html_entity_decode($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $result .= '<img class="markdown-image" src="' . e(markdown_resolve_url($url)) . '" alt="' . e($alt) . '" loading="lazy">';
-        } elseif (is_markdown_safe_url($url)) {
-            $result .= '<a href="' . e(markdown_resolve_url($url)) . '" target="_blank" rel="noopener noreferrer">' . $label . '</a>';
-        } else {
-            $result .= '[' . $label . '](' . $url . ')';
-        }
-
-        $offset = $endUrl + 1;
-    }
-
-    return $result;
+            return '<a href="' . $href . '" target="_blank" rel="noopener noreferrer">' . $label . '</a>';
+        },
+        $text
+    ) ?? $text;
 }
 
 function is_markdown_file_image_link(string $label, string $url): bool

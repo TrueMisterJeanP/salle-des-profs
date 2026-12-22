@@ -1017,64 +1017,6 @@ function posts_attach_attachments(array $posts): array
         $attachmentsByPost[(int)$attachment['post_id']][] = $attachment;
     }
 
-    $legacyAttachmentIds = [];
-    $legacyAttachmentIdsByPost = [];
-
-    foreach ($posts as $post) {
-        $postId = (int)$post['id'];
-
-        if (!empty($attachmentsByPost[$postId])) {
-            continue;
-        }
-
-        $ids = post_legacy_attachment_ids_from_content($post['content'] ?? '');
-
-        if (!$ids) {
-            continue;
-        }
-
-        $legacyAttachmentIdsByPost[$postId] = $ids;
-
-        foreach ($ids as $attachmentId) {
-            $legacyAttachmentIds[] = $attachmentId;
-        }
-    }
-
-    $legacyAttachmentIds = array_values(array_unique($legacyAttachmentIds));
-
-    if ($legacyAttachmentIds) {
-        $legacyPlaceholders = [];
-        $legacyParams = [];
-
-        foreach ($legacyAttachmentIds as $index => $attachmentId) {
-            $key = 'legacy_attachment_id_' . $index;
-            $legacyPlaceholders[] = ':' . $key;
-            $legacyParams[$key] = $attachmentId;
-        }
-
-        $legacyAttachments = db_fetch_all(
-            "SELECT id, original_name, mime_type, size
-             FROM attachments
-             WHERE id IN (" . implode(', ', $legacyPlaceholders) . ")",
-            $legacyParams
-        );
-        $legacyAttachmentsById = [];
-
-        foreach ($legacyAttachments as $attachment) {
-            $legacyAttachmentsById[(int)$attachment['id']] = $attachment;
-        }
-
-        foreach ($legacyAttachmentIdsByPost as $postId => $ids) {
-            foreach ($ids as $attachmentId) {
-                if (!isset($legacyAttachmentsById[$attachmentId])) {
-                    continue;
-                }
-
-                $attachmentsByPost[$postId][] = $legacyAttachmentsById[$attachmentId];
-            }
-        }
-    }
-
     foreach ($posts as $index => $post) {
         $posts[$index]['attachments'] = $attachmentsByPost[(int)$post['id']] ?? [];
     }

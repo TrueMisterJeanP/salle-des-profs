@@ -301,6 +301,8 @@ $footerContent = footer_content();
     <script>
         if (!window.MathJax) {
             window.MathJax = {
+                // Neutralise les liens javascript: et data: dans les formules (\href).
+                loader: {load: ['ui/safe']},
                 tex: {
                     inlineMath: [['\\(', '\\)'], ['$', '$']],
                     displayMath: [['$$', '$$']]
