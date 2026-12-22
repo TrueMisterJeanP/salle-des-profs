@@ -7869,3 +7869,26 @@ pre code {
         display: none;
     }
 }
+
+/* En-tête des annonces : dans une colonne étroite, le badge « Épinglé »
+   et l'avatar passent à la ligne au lieu de déborder de la carte. */
+.post-header {
+    flex-wrap: wrap;
+}
+
+.post-header > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.post-header-right {
+    margin-left: auto;
+}
+
+.article-preview-header h2,
+.article-preview-header h3,
+.article-title-row h1 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
